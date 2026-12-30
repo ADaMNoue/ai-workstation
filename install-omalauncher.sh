@@ -9,8 +9,9 @@ ICONS="$HOME/.local/share/icons/hicolor/256x256/apps"
 mkdir -p "$DEST" "$APPS" "$ICONS"
 for f in index.html style.css app.js server.py run.sh icon.svg icon-user.svg silk.png; do
   cp "$SRC/$f" "$DEST/$f"
+  chmod 644 "$DEST/$f"
 done
-chmod +x "$DEST/run.sh" "$DEST/server.py"
+chmod 755 "$DEST" "$DEST/run.sh" "$DEST/server.py"
 
 ICON_NAME="ai-workstation"
 if command -v rsvg-convert >/dev/null 2>&1; then
@@ -34,6 +35,8 @@ Categories=Utility;Development;
 StartupWMClass=eva
 DESKTOP
 
+chmod 755 "$APPS" "$ICONS"
+[ -f "$ICONS/ai-workstation.png" ] && chmod 644 "$ICONS/ai-workstation.png"
 chmod 644 "$APPS/ai-workstation.desktop"
 echo "AI WorkStation installed for Omalauncher: $DEST"
 echo "Desktop entry: $APPS/ai-workstation.desktop"
