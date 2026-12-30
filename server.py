@@ -237,13 +237,14 @@ class Handler(BaseHTTPRequestHandler):
                 pass
         url = "https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode({
             "latitude": lat, "longitude": lon,
+            "current": "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m",
             "daily": "weather_code,temperature_2m_max,temperature_2m_min",
             "timezone": "auto", "forecast_days": 10,
         })
         try:
-            data = cached_fetch("weather-" + f"{lat:.3f},{lon:.3f}", url, 900)
+            data = cached_fetch("weather-v2-" + f"{lat:.3f},{lon:.3f}", url, 900)
             return self._send(200, json.dumps(
-                {"city": label, "daily": data.get("daily", {})}, ensure_ascii=False))
+                {"city": label, "current": data.get("current", {}), "daily": data.get("daily", {})}, ensure_ascii=False))
         except Exception as exc:
             return self._send(502, json.dumps({"error": str(exc)}))
 

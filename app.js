@@ -27,6 +27,7 @@
     limitBar: $('limitBar'), dashboardPanel: $('dashboardPanel'),
     dashClock: $('dashClock'), dashDate: $('dashDate'), dashTz: $('dashTz'),
     dashCity: $('dashCity'), dashWeather: $('dashWeather'),
+    dashWeatherNow: $('dashWeatherNow'), dashWeatherRefresh: $('dashWeatherRefresh'),
     dashPairBase: $('dashPairBase'), dashPairQuote: $('dashPairQuote'), dashInterval: $('dashInterval'), dashRefresh: $('dashRefresh'),
     calPrev: $('calPrev'), calNext: $('calNext'), calTitle: $('calTitle'), calDays: $('calDays'),
     luncPrice: $('luncPrice'), luncCanvas: $('luncCanvas'),
@@ -1761,12 +1762,20 @@
     state.dash.calMonth = new Date(m.getFullYear(), m.getMonth() + 1, 1);
     renderCalendar();
   });
+  els.calTitle?.addEventListener('click', () => {
+    state.dash.calMonth = new Date();
+    renderCalendar();
+  });
   els.dashCity.addEventListener('change', () => {
     const city = els.dashCity.value.trim() || 'Екатеринбург';
     state.dash.weatherCity = city;
     try { localStorage.setItem('oc-chat-weather-city', city); } catch (_) {}
     loadWeather();
   });
+  els.dashCity.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); els.dashCity.blur(); }
+  });
+  els.dashWeatherRefresh?.addEventListener('click', () => loadWeather());
   function applyPair() {
     const base = (els.dashPairBase?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'LUNC';
     const quote = (els.dashPairQuote?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'USDT';
@@ -1975,6 +1984,7 @@
       `<div>${escapeHtml(weekday)}</div><div>${escapeHtml(fullDate)}</div>`;
   }
 
+  function todayDate() { return new Date(); }
   function calDateKey(year, month, day) {
     return year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
   }
@@ -2427,7 +2437,10 @@
   function renderCalendar() {
     const m = state.dash.calMonth;
     const year = m.getFullYear(), month = m.getMonth();
+    const todayMonth = year === todayDate().getFullYear() && month === todayDate().getMonth();
     els.calTitle.textContent = m.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+    els.calTitle.classList.toggle('can-today', !todayMonth);
+    els.calTitle.title = todayMonth ? 'Текущий месяц' : 'Нажмите, чтобы вернуться к текущему месяцу';
     const first = new Date(year, month, 1);
     const offset = (first.getDay() + 6) % 7;
     const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -2439,7 +2452,9 @@
       const isToday = year === today.getFullYear() && month === today.getMonth() && day === today.getDate();
       const status = dayTaskStatus(key);
       const cls = ['cal-cell', 'cal-day', isToday ? 'today' : '', status].filter(Boolean).join(' ');
-      html += `<button type="button" class="${cls}" data-cal-date="${escapeHtml(key)}" title="Открыть дела на ${escapeHtml(key)}">${day}</button>`;
+      const taskCount = ((state.dash.tasks && state.dash.tasks[key]) || []).length;
+      const tip = taskCount ? `Открыть дела на ${key} (${taskCount})` : `Открыть дела на ${key}`;
+      html += `<button type="button" class="${cls}" data-cal-date="${escapeHtml(key)}" title="${escapeHtml(tip)}">${day}</button>`;
     }
     els.calDays.innerHTML = html;
   }
@@ -2458,6 +2473,25 @@
     return '⛈️';
   }
 
+  function weatherDesc(code) {
+    const c = Number(code);
+    if (c === 0) return 'Ясно';
+    if (c <= 2) return 'Малооблачно';
+    if (c === 3) return 'Пасмурно';
+    if (c <= 48) return 'Туман';
+    if (c <= 57) return 'Морось';
+    if (c <= 67) return 'Дождь';
+    if (c <= 77) return 'Снег';
+    if (c <= 82) return 'Ливни';
+    if (c <= 86) return 'Снегопад';
+    return 'Гроза';
+  }
+
+  function formatTemp(t) {
+    const n = Math.round(Number(t));
+    return (n > 0 ? '+' : '') + n + '°';
+  }
+
   async function loadWeather() {
     const city = state.dash.weatherCity;
     try {
@@ -2466,22 +2500,61 @@
       const data = await res.json();
       const d = data.daily || {};
       const times = d.time || [];
-      if (!times.length) { els.dashWeather.innerHTML = '<div class="dash-muted">Нет данных</div>'; return; }
+      if (!times.length) {
+        if (els.dashWeatherNow) els.dashWeatherNow.innerHTML = '';
+        els.dashWeather.innerHTML = '<div class="dash-muted">Нет данных</div>';
+        return;
+      }
       els.dashCity.value = data.city || city;
+      if (els.dashWeatherNow) {
+        const cur = data.current || {};
+        if (cur.temperature_2m != null) {
+          const feels = cur.apparent_temperature != null ? `ощущается ${formatTemp(cur.apparent_temperature)}` : '';
+          const hum = cur.relative_humidity_2m != null ? `влажн. ${Math.round(cur.relative_humidity_2m)}%` : '';
+          const wind = cur.wind_speed_10m != null ? `ветер ${Math.round(cur.wind_speed_10m)} км/ч` : '';
+          const meta = [feels, hum, wind].filter(Boolean).join(' · ');
+          els.dashWeatherNow.innerHTML =
+            `<span class="w-now-icon">${weatherIcon(cur.weather_code)}</span>` +
+            `<span class="w-now-main"><b>${formatTemp(cur.temperature_2m)}</b><span>${escapeHtml(weatherDesc(cur.weather_code))}</span></span>` +
+            (meta ? `<span class="w-now-meta">${escapeHtml(meta)}</span>` : '');
+        } else {
+          els.dashWeatherNow.innerHTML = '';
+        }
+      }
       els.dashWeather.innerHTML = times.map((t, i) => {
         const dt = new Date(t + 'T12:00:00');
         const label = dt.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
         const wd = dt.toLocaleDateString('ru-RU', { weekday: 'short' });
         const hi = Math.round(d.temperature_2m_max?.[i] ?? 0);
         const lo = Math.round(d.temperature_2m_min?.[i] ?? 0);
-        return `<div class="w-day" title="${escapeHtml(t)}">` +
+        const code = d.weather_code?.[i];
+        return `<div class="w-day" title="${escapeHtml(t)} · ${escapeHtml(weatherDesc(code))}">` +
           `<span class="w-date">${escapeHtml(wd)} ${escapeHtml(label)}</span>` +
-          `<span class="w-icon">${weatherIcon(d.weather_code?.[i])}</span>` +
-          `<span class="w-temp"><b>${hi > 0 ? '+' : ''}${hi}°</b> <em>${lo > 0 ? '+' : ''}${lo}°</em></span></div>`;
+          `<span class="w-icon">${weatherIcon(code)}</span>` +
+          `<span class="w-temp"><b>${formatTemp(hi)}</b> <em>${formatTemp(lo)}</em></span></div>`;
       }).join('');
     } catch (_) {
+      if (els.dashWeatherNow) els.dashWeatherNow.innerHTML = '';
       els.dashWeather.innerHTML = '<div class="dash-muted">Погода недоступна</div>';
     }
+  }
+
+  function formatPrice(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return '—';
+    if (Math.abs(n) >= 1000) return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    if (Math.abs(n) >= 1) return n.toFixed(4);
+    if (Math.abs(n) >= 0.01) return n.toFixed(5);
+    if (Math.abs(n) >= 0.0001) return n.toFixed(6);
+    return n.toFixed(8);
+  }
+
+  function formatAxisPrice(v, span) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return '';
+    const digits = Math.max(2, Math.min(8, Math.ceil(-Math.log10(Math.abs(span || n || 1))) + 2));
+    if (Math.abs(n) >= 1000) return n.toLocaleString('en-US', { maximumFractionDigits: 1 });
+    return n.toFixed(digits);
   }
 
   function drawLuncChart() {
@@ -2504,31 +2577,56 @@
       if (hi > max) max = hi;
       if (lo < min) min = lo;
     }
+    const rawSpan = (max - min) || Math.max(Math.abs(max) * 0.02, 1e-8);
+    const padSpan = rawSpan * 0.12;
+    min -= padSpan;
+    max += padSpan;
     const span = (max - min) || 1;
-    const padTop = 10, padBottom = 16;
+    const padL = 3, padR = Math.min(58, Math.max(42, w * 0.22));
+    const padTop = 8, padBottom = 6;
+    const plotW = Math.max(20, w - padL - padR);
     const plotH = h - padTop - padBottom;
     const y = (p) => padTop + (1 - (p - min) / span) * plotH;
-    ctx.strokeStyle = 'rgba(255,255,255,.09)';
     ctx.lineWidth = 1;
+    ctx.font = '9px "Ubuntu Mono", monospace';
     for (let i = 0; i <= 3; i++) {
       const gy = padTop + plotH * i / 3;
-      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+      const val = max - span * i / 3;
+      ctx.strokeStyle = 'rgba(255,255,255,.09)';
+      ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padL + plotW, gy); ctx.stroke();
+      ctx.fillStyle = 'rgba(224,224,224,.55)';
+      ctx.fillText(formatAxisPrice(val, span), padL + plotW + 4, Math.max(9, Math.min(h - 2, gy + 3)));
     }
-    const step = w / shown.length;
+    const step = plotW / shown.length;
     const bodyW = Math.max(2, Math.min(9, step * 0.62));
     shown.forEach((c, i) => {
       const o = Number(c[1]), hi = Number(c[2]), lo = Number(c[3]), cl = Number(c[4]);
-      const cx = i * step + step / 2;
+      const cx = padL + i * step + step / 2;
       const up = cl >= o;
       ctx.strokeStyle = ctx.fillStyle = up ? '#3dff8a' : '#e2555e';
       ctx.beginPath(); ctx.moveTo(cx, y(hi)); ctx.lineTo(cx, y(lo)); ctx.stroke();
       const top = y(Math.max(o, cl)), bot = y(Math.min(o, cl));
       ctx.fillRect(cx - bodyW / 2, top, bodyW, Math.max(1, bot - top));
     });
-    ctx.fillStyle = 'rgba(224,224,224,.65)';
-    ctx.font = '10px "Ubuntu Mono", monospace';
-    ctx.fillText(max.toPrecision(5), 2, 9);
-    ctx.fillText(min.toPrecision(5), 2, h - 3);
+    const lastCandle = shown[shown.length - 1];
+    const last = Number(lastCandle[4]);
+    const prevClose = Number(shown[Math.max(0, shown.length - 2)][4]);
+    const lastUp = last >= prevClose;
+    const ly = y(last);
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = lastUp ? 'rgba(61,255,138,.65)' : 'rgba(226,85,94,.65)';
+    ctx.beginPath(); ctx.moveTo(padL, ly); ctx.lineTo(padL + plotW, ly); ctx.stroke();
+    ctx.restore();
+    const label = formatPrice(last);
+    ctx.font = '700 9px "Ubuntu Mono", monospace';
+    const tw = ctx.measureText(label).width + 8;
+    const lx = Math.max(padL + plotW + 2, w - tw - 2);
+    const lyBox = Math.max(8, Math.min(h - 8, ly));
+    ctx.fillStyle = lastUp ? 'rgba(20,90,58,.92)' : 'rgba(110,32,40,.92)';
+    ctx.fillRect(lx, lyBox - 7, tw, 13);
+    ctx.fillStyle = lastUp ? '#8dffbd' : '#ff9aa2';
+    ctx.fillText(label, lx + 4, lyBox + 2);
   }
 
   async function loadLunc() {
@@ -2542,10 +2640,10 @@
       state.dash.candles = candles;
       if (candles.length) {
         const last = Number(candles[candles.length - 1][4]);
-        const prev = Number(candles[Math.max(0, candles.length - 25)][4]);
+        const barsBack = interval === '1h' ? 24 : (interval === '1d' ? 1 : (interval === '1M' ? 1 : Math.min(60, candles.length - 1)));
+        const prev = Number(candles[Math.max(0, candles.length - 1 - barsBack)][4]);
         const diff = prev ? ((last - prev) / prev) * 100 : 0;
-        const price = last >= 1 ? last.toFixed(4) : last.toFixed(8);
-        els.luncPrice.textContent = '$' + price + ' (' + (diff >= 0 ? '+' : '') + diff.toFixed(2) + '%)';
+        els.luncPrice.textContent = '$' + formatPrice(last) + ' (' + (diff >= 0 ? '+' : '') + diff.toFixed(2) + '%)';
         els.luncPrice.className = 'dash-price ' + (diff >= 0 ? 'up' : 'down');
       } else {
         els.luncPrice.textContent = 'нет данных';
@@ -2553,6 +2651,8 @@
       }
       drawLuncChart();
     } catch (_) {
+      state.dash.candles = [];
+      drawLuncChart();
       els.luncPrice.textContent = 'недоступно';
       els.luncPrice.className = 'dash-price';
     }
