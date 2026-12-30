@@ -9,6 +9,9 @@
 
 ![Настройки AI WorkStation](screenshots/settings.webp)
 
+## Поддержать проект
+https://www.donationalerts.com/r/adamnoue
+
 ## Возможности
 
 - **Чат с агентом через OpenCode** — потоковые ответы, остановка генерации, индикатор работы, выбор активной модели.
