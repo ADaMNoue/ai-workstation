@@ -144,20 +144,16 @@
 
         <section class="dash-card dash-weather">
           <div class="dash-head">
-            <span>Погода</span>
-            <span class="dash-weather-tools">
-              <input class="dash-city" id="dashCity" type="text" placeholder="Город" aria-label="Город для погоды">
-              <button class="dash-refresh-btn" id="dashWeatherRefresh" type="button" title="Обновить погоду" aria-label="Обновить погоду">↻</button>
-            </span>
+            <span>Погода на 10 дней</span>
+            <input class="dash-city" id="dashCity" type="text" placeholder="Город" aria-label="Город для погоды">
           </div>
-          <div class="dash-weather-now" id="dashWeatherNow"></div>
           <div class="dash-weather-grid" id="dashWeather"><div class="dash-muted">Загрузка…</div></div>
         </section>
 
         <section class="dash-card dash-calendar">
           <div class="dash-head">
             <button class="dash-nav" id="calPrev" type="button" title="Предыдущий месяц">‹</button>
-            <button class="dash-month" id="calTitle" type="button" title="Нажмите, чтобы вернуться к текущему месяцу">—</button>
+            <span id="calTitle">—</span>
             <button class="dash-nav" id="calNext" type="button" title="Следующий месяц">›</button>
           </div>
           <div class="cal-weekdays"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
