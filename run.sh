@@ -51,10 +51,13 @@ for i in $(seq 1 30); do
 done
 
 # Open OpenCode terminal alongside the app when a graphical terminal is available.
-if command -v gnome-terminal >/dev/null 2>&1; then
-  gnome-terminal --title="OpenCode" -- bash -lc "\"$OPENCODE_BIN\"; exec bash" >/dev/null 2>&1 &
-elif command -v x-terminal-emulator >/dev/null 2>&1; then
-  x-terminal-emulator -T "OpenCode" -e bash -lc "\"$OPENCODE_BIN\"; exec bash" >/dev/null 2>&1 &
+# In Omalauncher the terminal is not needed: the app talks to the background service.
+if [ "${AI_WS_LAUNCHER:-0}" != "1" ]; then
+  if command -v gnome-terminal >/dev/null 2>&1; then
+    gnome-terminal --title="OpenCode" -- bash -lc "\"$OPENCODE_BIN\"; exec bash" >/dev/null 2>&1 &
+  elif command -v x-terminal-emulator >/dev/null 2>&1; then
+    x-terminal-emulator -T "OpenCode" -e bash -lc "\"$OPENCODE_BIN\"; exec bash" >/dev/null 2>&1 &
+  fi
 fi
 
 find_browser() {
@@ -75,6 +78,12 @@ if BROWSER="$(find_browser)"; then
   EXTRA=""
   if [ "$(id -u)" -eq 0 ]; then
     EXTRA="--no-sandbox"
+  fi
+  if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    EXTRA="$EXTRA --ozone-platform=wayland"
+  fi
+  if [ "${AI_WS_LAUNCHER:-0}" = "1" ]; then
+    exec "$BROWSER" $EXTRA --app="$URL" --class=eva --start-maximized "$@"
   fi
   exec "$BROWSER" $EXTRA --app="$URL" --class=eva --window-size=1160,840 "$@"
 elif command -v xdg-open >/dev/null 2>&1; then

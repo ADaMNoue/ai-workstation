@@ -2720,10 +2720,14 @@
   function init() {
     document.documentElement.dataset.theme = localStorage.getItem('oc-chat-theme') ||
       (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const narrowScreen = matchMedia('(max-width: 820px)').matches;
     try {
-      sideSetHidden(localStorage.getItem('oc-chat-sidebar-hidden') === '1');
-      insSetHidden(localStorage.getItem('oc-chat-insp-hidden') === '1');
-      dashSetHidden(localStorage.getItem('oc-chat-dash-hidden') === '1');
+      const savedSidebar = localStorage.getItem('oc-chat-sidebar-hidden');
+      const savedInspector = localStorage.getItem('oc-chat-insp-hidden');
+      const savedDashboard = localStorage.getItem('oc-chat-dash-hidden');
+      sideSetHidden(savedSidebar === null ? narrowScreen : savedSidebar === '1');
+      insSetHidden(savedInspector === null ? narrowScreen : savedInspector === '1');
+      dashSetHidden(savedDashboard === null ? narrowScreen : savedDashboard === '1');
       topSetHidden(localStorage.getItem('oc-chat-top-hidden') === '1');
       insApplyFilter(localStorage.getItem('oc-chat-insp-filter') || 'all');
     } catch (_) {}
