@@ -9,6 +9,7 @@ import base64
 import http.client
 import json
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -19,7 +20,19 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.expanduser("~")
-OPENCODE_BIN = os.path.join(HOME, ".opencode", "bin", "opencode")
+
+
+def find_opencode_bin():
+    env_bin = os.environ.get("OPENCODE_BIN", "").strip()
+    if env_bin:
+        return env_bin
+    local_bin = os.path.join(HOME, ".opencode", "bin", "opencode")
+    if os.path.isfile(local_bin) and os.access(local_bin, os.X_OK):
+        return local_bin
+    return shutil.which("opencode") or local_bin
+
+
+OPENCODE_BIN = find_opencode_bin()
 SERVICE_CONFIG = os.path.join(HOME, ".config", "opencode", "service.json")
 CHAT_CONFIG = os.path.join(BASE_DIR, "chat-config.json")
 PORT = int(os.environ.get("OPENCODE_CHAT_PORT", "8741"))

@@ -3,3 +3,4 @@ __pycache__/
 server.log
 launch.log
 chat-config.json
+server.log.old
