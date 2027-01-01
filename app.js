@@ -2346,7 +2346,7 @@
         <div class="settings-pane" data-set-pane="about">
           <label class="settings-row"><span>Язык интерфейса</span>
             <select class="modal-input settings-input" id="setLang">
-              ${(window.AIWL_I18N ? window.AIWL_I18N.LANGS : ['ru']).map(c => `<option value="${c}" ${((window.AIWL_I18N && window.AIWL_I18N.language) === c) ? 'selected' : ''}>${window.AIWL_I18N.LABELS[c]}</option>`).join('')}
+              ${((window.AIWL_I18N && window.AIWL_I18N.LANGS) || ['ru']).map(c => `<option value="${c}" ${((window.AIWL_I18N && window.AIWL_I18N.language) === c) ? 'selected' : ''}>${(window.AIWL_I18N && window.AIWL_I18N.LABELS && window.AIWL_I18N.LABELS[c]) || c}</option>`).join('')}
             </select>
           </label>
           <div class="about-block">

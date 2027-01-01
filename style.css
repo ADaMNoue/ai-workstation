@@ -122,10 +122,10 @@ button:disabled { opacity: .4; cursor: default; }
   min-height: 38px; padding: 6px 12px;
   border-bottom: 2px solid var(--panel-border);
 }
-.side-title { display: flex; align-items: flex-end; gap: 8px; font-size: 12px; font-weight: 700; white-space: nowrap; }
-.side-title span { line-height: 1; padding-bottom: 1px; }
+.side-title { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.side-title span { line-height: 1; padding-bottom: 0; }
 .side-brand { color: #1793D1; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; }
-.side-edition { font-size: 9px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--text-muted); }
+.side-edition { font-size: 9px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--text-muted); padding-left: 23px; }
 .zone-brand { color: #1793D1; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; }
 .brand-emblem { position: relative; width: 15px; height: 15px; display: inline-block; flex: 0 0 15px; }
 .brand-emblem span { position: absolute; width: 10px; height: 10px; border: 2px solid #1793D1; background: transparent; box-sizing: border-box; }
@@ -849,6 +849,17 @@ button:disabled { opacity: .4; cursor: default; }
 }
 .bottom-btn.on:hover { filter: brightness(.94); border-color: #3dff8a; color: #000000; }
 .bottom-btn.off { opacity: .55; }
+#bottomThemes {
+  background: linear-gradient(135deg, #1a73e8 0%, #1a73e8 50%, #22c55e 50%, #22c55e 100%);
+  color: #000000;
+  border-color: #7ec8ff;
+  text-shadow: none;
+}
+#bottomThemes:hover {
+  filter: brightness(1.08);
+  color: #000000;
+  border-color: #b7e8ff;
+}
 
 /* ---------- Dashboard panel ---------- */
 .dashboard-panel {
@@ -1089,7 +1100,7 @@ button.cal-cell:hover { background: rgba(255,255,255,.08); }
   font-size: 12.5px; font-weight: 600; color: var(--text-muted);
 }
 .modal-btn:hover { border-color: var(--accent); color: var(--text); }
-.modal-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.modal-btn.primary { background: var(--accent); border-color: var(--accent); color: #000000; }
 .modal-btn.primary.danger { background: var(--danger); border-color: var(--danger); }
 .modal-btn:disabled { opacity: .5; }
 
