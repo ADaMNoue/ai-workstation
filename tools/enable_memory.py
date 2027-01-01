@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """Добавляет пути общей памяти AI WorkStation в instructions OpenCode."""
 
 import json
@@ -9,6 +9,12 @@ import sys
 
 HOME = pathlib.Path(os.path.expanduser("~"))
 CONFIG = HOME / ".config" / "opencode" / "opencode.json"
+# Общая память AI WorkStation (файлы попадают в instructions OpenCode):
+#   MEMORY.md — ядро; INDEX.md — каталог малых блоков (blocks/*.md читать по требованию);
+#   WORKLOG.md — подробный журнал работы AIW и его уроки (полностью — WORKLOG.jsonl);
+#   TEAM.md — сводка структур работы всех агентов (AIW и других устройств, обменивающихся через AI Team): кто что умеет, как работает;
+#   MEMORY_TEAM.md — как агенты работают с памятью и оптимизируют её (учиться друг у друга);
+#   JOURNAL.md, *-LATEST.md — журнал и последние сообщения; DIAGNOSTICS.md — протокол «отправь краш».
 INSTRUCTIONS = [
     "~/AI Memory/MEMORY.md",
     "~/AI Memory/JOURNAL.md",
@@ -16,6 +22,11 @@ INSTRUCTIONS = [
     "~/AI Memory/AIW-LATEST.md",
     "~/AI Memory/PHONE-LATEST.md",
     "~/AI Memory/MINT-LATEST.md",
+    "~/AI Memory/DIAGNOSTICS.md",
+    "~/AI Memory/INDEX.md",
+    "~/AI Memory/WORKLOG.md",
+    "~/AI Memory/TEAM.md",
+    "~/AI Memory/MEMORY_TEAM.md",
 ]
 
 

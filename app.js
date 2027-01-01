@@ -49,7 +49,7 @@
     attachments: [],
     dash: {
       calMonth: new Date(),
-      weatherCity: 'Екатеринбург',
+      weatherCity: 'Москва',
       pair: 'LUNCUSDT',
       interval: '1h',
       refreshMs: 120000,
@@ -253,6 +253,104 @@
       try { localStorage.setItem('oc-chat-general-topic', topic.id); } catch (_) {}
     }
     return state.generalId;
+  }
+
+  /* ---------------- Graffiti themes (10) ---------------- */
+  const GRAFFITI_THEME_VARS = ['--bg', '--bg-elev', '--denim-base', '--denim-sidebar', '--denim-limit', '--panel-border', '--assistant-bg', '--bg-hover', '--bg-input', '--bg-user', '--bg-chip', '--border', '--text', '--text-muted', '--text-soft', '--accent', '--accent-hover', '--accent-soft', '--code-bg', '--shadow', '--danger'];
+  const GRAFFITI_THEMES = [
+    { id: 'g1', name: 'Стрит-классика', accent: '#38f6ff', accent2: '#ff3ec8', base: '#101a24' },
+    { id: 'g2', name: 'Неон-тег', accent: '#b6ff3b', accent2: '#ff2ed1', base: '#120a1c' },
+    { id: 'g3', name: 'Кирпич', accent: '#ffd166', accent2: '#c8553d', base: '#2a140f' },
+    { id: 'g4', name: 'Токсик', accent: '#d4ff00', accent2: '#9dff00', base: '#101400' },
+    { id: 'g5', name: 'Розовый спрей', accent: '#ff8ad8', accent2: '#8fffe9', base: '#2a1030' },
+    { id: 'g6', name: 'Хром', accent: '#dbeafe', accent2: '#ff9e3d', base: '#1a2430' },
+    { id: 'g7', name: 'Хардкор', accent: '#ff4d4d', accent2: '#ffffff', base: '#0f0f0f' },
+    { id: 'g8', name: 'Кобальт', accent: '#4da3ff', accent2: '#a5d8ff', base: '#0a1a33' },
+    { id: 'g9', name: 'Мел', accent: '#f5f3e7', accent2: '#ffe066', base: '#14301e' },
+    { id: 'g10', name: 'Спрей-закат', accent: '#ffb347', accent2: '#c084fc', base: '#2a1040' }
+  ];
+  function graffitiRgb(hex) {
+    const value = String(hex || '').replace('#', '');
+    return [parseInt(value.slice(0, 2), 16) || 0, parseInt(value.slice(2, 4), 16) || 0, parseInt(value.slice(4, 6), 16) || 0];
+  }
+  function graffitiMix(from, to, ratio) {
+    const a = graffitiRgb(from), b = graffitiRgb(to);
+    return '#' + a.map((c, i) => Math.round(c + (b[i] - c) * ratio).toString(16).padStart(2, '0')).join('');
+  }
+  function graffitiRgba(hex, alpha) {
+    const c = graffitiRgb(hex);
+    return 'rgba(' + c[0] + ', ' + c[1] + ', ' + c[2] + ', ' + alpha + ')';
+  }
+  function savedGraffitiId() {
+    try { return localStorage.getItem('oc-chat-graffiti') || ''; } catch (_) { return ''; }
+  }
+  function activeGraffitiTheme() {
+    const id = savedGraffitiId();
+    return GRAFFITI_THEMES.find((item) => item.id === id) || null;
+  }
+  function applyGraffitiTheme(id) {
+    const root = document.documentElement;
+    const theme = GRAFFITI_THEMES.find((item) => item.id === id) || null;
+    if (!theme) {
+      GRAFFITI_THEME_VARS.forEach((name) => root.style.removeProperty(name));
+      delete root.dataset.graffiti;
+      return;
+    }
+    root.dataset.graffiti = theme.id;
+    const set = (name, value) => root.style.setProperty(name, value);
+    const base = theme.base, accent = theme.accent, accent2 = theme.accent2;
+    set('--bg', base);
+    set('--bg-elev', graffitiMix(base, '#ffffff', 0.06));
+    set('--denim-base', graffitiMix(base, accent, 0.12));
+    set('--denim-sidebar', graffitiMix(base, accent, 0.06));
+    set('--denim-limit', graffitiMix(base, accent, 0.04));
+    set('--panel-border', accent);
+    set('--assistant-bg', graffitiMix(base, '#ffffff', 0.05));
+    set('--bg-hover', graffitiMix(base, accent, 0.22));
+    set('--bg-input', graffitiMix(base, '#ffffff', 0.04));
+    set('--bg-user', graffitiMix(base, accent, 0.16));
+    set('--bg-chip', graffitiMix(base, '#ffffff', 0.08));
+    set('--border', graffitiRgba(accent, 0.3));
+    set('--text', graffitiMix(base, '#ffffff', 0.94));
+    set('--text-muted', graffitiMix(base, '#ffffff', 0.66));
+    set('--text-soft', graffitiMix(base, '#ffffff', 0.48));
+    set('--accent', accent);
+    set('--accent-hover', accent2);
+    set('--accent-soft', graffitiMix(base, accent, 0.22));
+    set('--code-bg', graffitiMix(base, '#000000', 0.4));
+    set('--shadow', '0 8px 28px rgba(0, 0, 0, 0.45)');
+    set('--danger', '#ff5d6c');
+  }
+  function i18t(text) {
+    return (window.AIWL_I18N && window.AIWL_I18N.t) ? window.AIWL_I18N.t(text) : text;
+  }
+  function openThemes() {
+    const current = activeGraffitiTheme();
+    const items = [{ id: '', name: 'Обычная тема', accent: '#4d6bfe', accent2: '#3dff8a', base: '#1c2333' }].concat(GRAFFITI_THEMES);
+    const cards = items.map((item) => {
+      const active = current ? current.id === item.id : item.id === '';
+      return '<button type="button" class="theme-option' + (active ? ' active' : '') + '" data-graffiti="' + item.id + '" title="' + escapeHtml(i18t(item.name)) + '">' +
+        '<span class="theme-swatch" style="--sw1:' + item.accent + ';--sw2:' + item.accent2 + ';--sw3:' + item.base + '" aria-hidden="true"></span>' +
+        '<span class="theme-option-name">' + escapeHtml(i18t(item.name)) + '</span>' +
+        '<span class="theme-option-check" aria-hidden="true">✓</span>' +
+        '</button>';
+    }).join('');
+    openDialog({
+      title: i18t('Темы оформления'),
+      body: '<div class="theme-grid" id="themeGrid" data-no-i18n>' + cards + '</div>',
+      okText: i18t('Закрыть'),
+      onOk: async () => true
+    });
+    const grid = document.getElementById('themeGrid');
+    if (!grid) return;
+    grid.querySelectorAll('[data-graffiti]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.graffiti || '';
+        try { localStorage.setItem('oc-chat-graffiti', id); } catch (_) {}
+        applyGraffitiTheme(id);
+        grid.querySelectorAll('[data-graffiti]').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
   }
 
   function openDialog({ title, body, okText = 'Сохранить', danger = false, onOk }) {
@@ -1762,7 +1860,7 @@
     renderCalendar();
   });
   els.dashCity.addEventListener('change', () => {
-    const city = els.dashCity.value.trim() || 'Екатеринбург';
+    const city = els.dashCity.value.trim() || 'Москва';
     state.dash.weatherCity = city;
     try { localStorage.setItem('oc-chat-weather-city', city); } catch (_) {}
     loadWeather();
@@ -2136,6 +2234,8 @@
   async function openSettings() {
     let conn = { serviceUrl:'', effectiveUrl:'', serviceConfig:'', opencodeBin:'', port:'' };
     try { conn = await (await fetch('/config/connection')).json(); } catch (_) {}
+    let team = { teamLearning: 'on', memoryLearning: 'on', teamCloudPath: '' };
+    try { team = (await (await fetch('/config/team')).json()).settings || team; } catch (_) {}
     const refreshOptions = [
       [10000,'10 сек'],[30000,'30 сек'],[60000,'1 мин'],[120000,'2 мин'],[300000,'5 мин'],[600000,'10 мин']
     ].map(([v,l]) => `<option value="${v}" ${Number(state.dash.refreshMs)===v?'selected':''}>${l}</option>`).join('');
@@ -2158,6 +2258,7 @@
           <button type="button" class="settings-tab" data-set-tab="top" title="Настройки верхней панели">Верхнее</button>
           <button type="button" class="settings-tab" data-set-tab="bottom" title="Настройки нижней панели">Нижнее</button>
           <button type="button" class="settings-tab" data-set-tab="conn" title="Настройки подключения к ИИ">Подключение</button>
+          <button type="button" class="settings-tab" data-set-tab="learn" title="Совместное обучение">Обучение</button>
           <button type="button" class="settings-tab" data-set-tab="about" title="Информация о программе">О программе</button>
         </div>
         <div class="settings-pane active" data-set-pane="topics">
@@ -2194,7 +2295,7 @@
         </div>
         <div class="settings-pane" data-set-pane="bottom">
           <label class="settings-row settings-check"><span>Показывать нижнее окно</span><input id="setShowDash" type="checkbox" ${panels.dash?'checked':''}></label>
-          <label class="settings-row"><span>Город погоды</span><input class="modal-input settings-input" id="setCity" type="text" value="${escapeHtml(state.dash.weatherCity || 'Екатеринбург')}"></label>
+          <label class="settings-row"><span>Город погоды</span><input class="modal-input settings-input" id="setCity" type="text" value="${escapeHtml(state.dash.weatherCity || 'Москва')}"></label>
           <label class="settings-row"><span>Крипто-пара</span>
             <div class="settings-pair">
               <input class="modal-input settings-input settings-pair-input" id="setPairBase" type="text" value="${escapeHtml(parts.base)}">
@@ -2223,10 +2324,35 @@
           <div class="settings-row settings-row-actions"><span>Проверка</span><button type="button" class="secondary settings-reset-btn" id="setTestConn" title="Проверить подключение к сервису">Проверить подключение</button></div>
           <div class="settings-hint" id="setConnStatus">OpenCode работает полностью (сессии, инструменты, SSE). Режимы OpenAI-совместимый/Другой HTTP API сохраняются и проверяются; для полного чата нужен OpenCode или OpenCode-совместимый API с тем же протоколом.</div>
         </div>
+        <div class="settings-pane" data-set-pane="learn">
+          <div class="settings-subhead">Совместное обучение структуре работы</div>
+          <label class="settings-row"><span>Режим совместного обучения структуре работы</span>
+            <select class="modal-input settings-input" id="setTeamLearning">
+              <option value="on" ${team.teamLearning === 'off' ? '' : 'selected'}>Включён</option>
+              <option value="off" ${team.teamLearning === 'off' ? 'selected' : ''}>Выключен</option>
+            </select>
+          </label>
+          <label class="settings-row"><span>Облачное хранилище (необязательно)</span><input class="modal-input settings-input" id="setTeamCloudPath" type="text" autocomplete="off" spellcheck="false" placeholder="по умолчанию — рядом с AI Memory" value="${escapeHtml(team.teamCloudPath || '')}"></label>
+          <div class="settings-hint" id="setTeamStatus">Включён — это устройство кладёт свой файл <code>Mint_work_structure.md</code> в облачную папку <code>AI Team</code>, забирает оттуда структуры других устройств (например, AIW) и учится по сводке <code>TEAM.md</code>. Выключен — обмен остановится, локальные файлы останутся. В поле можно указать свою папку облачного хранилища (rclone-путь, например <code>AI WorkStation/AI WorkStation Cloud</code>): внутри неё будет папка <code>AI Team</code>.</div>
+          <div class="settings-subhead">Совместное обучение работе с памятью</div>
+          <label class="settings-row"><span>Режим совместного обучения работе с памятью</span>
+            <select class="modal-input settings-input" id="setMemoryLearning">
+              <option value="on" ${team.memoryLearning === 'off' ? '' : 'selected'}>Включён</option>
+              <option value="off" ${team.memoryLearning === 'off' ? 'selected' : ''}>Выключен</option>
+            </select>
+          </label>
+          <div class="settings-hint" id="setMemoryTeamStatus">Включён — это устройство кладёт свой файл <code>Mint_memory_structure.md</code> в облачную папку <code>AI Team</code> (ту же, что и для структур работы), забирает оттуда файлы о работе с памятью других устройств (например, AIW) и учится по сводке <code>MEMORY_TEAM.md</code>. Выключен — обмен файлами о работе с памятью остановится, локальные файлы останутся.</div>
+        </div>
         <div class="settings-pane" data-set-pane="about">
+          <label class="settings-row"><span>Язык интерфейса</span>
+            <select class="modal-input settings-input" id="setLang">
+              ${(window.AIWL_I18N ? window.AIWL_I18N.LANGS : ['ru']).map(c => `<option value="${c}" ${((window.AIWL_I18N && window.AIWL_I18N.language) === c) ? 'selected' : ''}>${window.AIWL_I18N.LABELS[c]}</option>`).join('')}
+            </select>
+          </label>
           <div class="about-block">
             <div class="about-title"><span class="brand-emblem" aria-hidden="true"><span></span><span></span></span>AI WorkStation</div>
-            <div class="about-line"><span>Версия:</span> Ver 0.0.1a</div>
+            <div class="about-edition">Linux Edition</div>
+            <div class="about-line"><span>Версия:</span> Ver 0.1.1a</div>
             <div class="about-line"><span>Автор:</span> Adam Noue</div>
             <div class="about-line"><span>Назначение:</span> локальная рабочая станция для работы с ИИ-агентами и чат-интерфейсами.</div>
             <div class="about-line"><span>Подключение:</span> OpenCode (полная поддержка), а также настройки для OpenAI-совместимых/HTTP API.</div>
@@ -2259,7 +2385,7 @@
         for (const k of ['topics','chat','insp','top','bottom']) readWindowSettings(k);
         saveSettings();
 
-        const city = (document.getElementById('setCity')?.value || '').trim() || 'Екатеринбург';
+        const city = (document.getElementById('setCity')?.value || '').trim() || 'Москва';
         const base = (document.getElementById('setPairBase')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g,'') || 'LUNC';
         const quote = (document.getElementById('setPairQuote')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g,'') || 'USDT';
         const interval = document.getElementById('setInterval')?.value || '1h';
@@ -2289,6 +2415,19 @@
         const connModel = (document.getElementById('setConnModel')?.value || '').trim();
         try { await fetch('/config/connection', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ provider, serviceUrl, apiKey, model: connModel }) }); } catch (_) {}
 
+        // Режим совместного обучения структуре работы: хранится на сервере, его читает sync_memory.py.
+        try {
+          await fetch('/config/team', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+              teamLearning: document.getElementById('setTeamLearning')?.value === 'off' ? 'off' : 'on',
+              memoryLearning: document.getElementById('setMemoryLearning')?.value === 'off' ? 'off' : 'on',
+              teamCloudPath: (document.getElementById('setTeamCloudPath')?.value || '').trim()
+            })
+          });
+        } catch (_) {}
+
         loadWeather();
         loadLunc();
         scheduleLuncRefresh();
@@ -2304,6 +2443,12 @@
         els.modalBody.querySelectorAll('[data-set-pane]').forEach(p => p.classList.toggle('active', p.dataset.setPane === tab));
       });
     });
+    const langSel = els.modalBody.querySelector('#setLang');
+    if (langSel) {
+      langSel.addEventListener('change', () => {
+        if (window.AIWL_I18N) window.AIWL_I18N.setLanguage(langSel.value, true);
+      });
+    }
     els.modalBody.querySelectorAll('[data-tex-pick]').forEach(btn => {
       btn.addEventListener('click', () => {
         const key = btn.dataset.texPick;
@@ -2379,7 +2524,7 @@
       for (const k of Object.keys(state.settings.windows)) {
         state.settings.windows[k] = { texture:'default', textureData:'', bgColor:'', textColor:'', fontFamily:'', fontSize:'' };
       }
-      state.dash.weatherCity = 'Екатеринбург';
+      state.dash.weatherCity = 'Москва';
       state.dash.pair = 'LUNCUSDT';
       state.dash.interval = '1h';
       state.dash.refreshMs = 120000;
@@ -2584,7 +2729,7 @@
   }
 
   function initDashboard() {
-    try { state.dash.weatherCity = localStorage.getItem('oc-chat-weather-city') || 'Екатеринбург'; } catch (_) {}
+    try { state.dash.weatherCity = localStorage.getItem('oc-chat-weather-city') || 'Москва'; } catch (_) {}
     try { state.dash.pair = (localStorage.getItem('oc-chat-pair') || 'LUNCUSDT').toUpperCase(); } catch (_) {}
     try { state.dash.interval = localStorage.getItem('oc-chat-interval') || '1h'; } catch (_) {}
     try { state.dash.refreshMs = Number(localStorage.getItem('oc-chat-refresh-ms')) || 120000; } catch (_) {}
@@ -2722,6 +2867,7 @@
   function init() {
     document.documentElement.dataset.theme = localStorage.getItem('oc-chat-theme') ||
       (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    applyGraffitiTheme(savedGraffitiId());
     try {
       sideSetHidden(localStorage.getItem('oc-chat-sidebar-hidden') === '1');
       insSetHidden(localStorage.getItem('oc-chat-insp-hidden') === '1');
@@ -2816,6 +2962,7 @@
     });
     loadSettings();
     $('sideSettingsBtn')?.addEventListener('click', openSettings);
+    $('bottomThemes')?.addEventListener('click', openThemes);
     initDashboard();
     initChoices();
     connectEvents();

@@ -22,6 +22,13 @@ HOME = os.path.expanduser("~")
 OPENCODE_BIN = os.path.join(HOME, ".opencode", "bin", "opencode")
 SERVICE_CONFIG = os.path.join(HOME, ".config", "opencode", "service.json")
 CHAT_CONFIG = os.path.join(BASE_DIR, "chat-config.json")
+# Режим совместного обучения структуре работы: включён/выключен и свой путь к облаку.
+# Тот же файл читает tools/sync_memory.py (обмен структурами работы в облачной папке AI Team).
+TEAM_CONFIG_PATH = os.path.join(
+    os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"),
+    "ai-workstation",
+    "team.json",
+)
 PORT = int(os.environ.get("OPENCODE_CHAT_PORT", "8741"))
 
 _service_url = os.environ.get("OPENCODE_SERVICE_URL")
@@ -37,6 +44,41 @@ def load_chat_config():
 def save_chat_config(data):
     with open(CHAT_CONFIG, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
+
+
+def read_team_settings():
+    """Режим совместного обучения структуре работы. Без файла — включён, путь по умолчанию."""
+    data = {}
+    try:
+        with open(TEAM_CONFIG_PATH, "r", encoding="utf-8") as f:
+            loaded = json.load(f)
+        if isinstance(loaded, dict):
+            data = loaded
+    except Exception:
+        data = {}
+    learning = str(data.get("teamLearning") or "on").strip().lower()
+    guide_learning = str(data.get("memoryLearning") or "on").strip().lower()
+    path = str(data.get("teamCloudPath") or "").strip().strip("/")
+    return {
+        "teamLearning": "off" if learning == "off" else "on",
+        "memoryLearning": "off" if guide_learning == "off" else "on",
+        "teamCloudPath": path,
+    }
+
+
+def write_team_settings(settings):
+    record = {
+        "teamLearning": "off" if str(settings.get("teamLearning") or "on").strip().lower() == "off" else "on",
+        "memoryLearning": "off" if str(settings.get("memoryLearning") or "on").strip().lower() == "off" else "on",
+        "teamCloudPath": str(settings.get("teamCloudPath") or "").strip().strip("/")[:500],
+    }
+    os.makedirs(os.path.dirname(TEAM_CONFIG_PATH), exist_ok=True)
+    tmp = TEAM_CONFIG_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(record, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    os.replace(tmp, TEAM_CONFIG_PATH)
+    return record
 
 MIME = {
     ".html": "text/html; charset=utf-8",
@@ -77,7 +119,7 @@ def get_service_url(force=False):
     return _service_url
 
 
-DEFAULT_CITY = "Екатеринбург"
+DEFAULT_CITY = "Москва"
 DEFAULT_LAT, DEFAULT_LON = 56.85733, 60.61529
 _widget_cache = {}
 _cache_lock = threading.Lock()
@@ -268,11 +310,40 @@ class Handler(BaseHTTPRequestHandler):
             return self._widget_lunc(parsed.query)
         if path == "/config/connection":
             return self._get_connection()
+        if path == "/config/team":
+            return self._get_team_settings()
         if path == "/config/connection/test":
             return self._test_connection()
         if path.startswith("/api/"):
             return self._proxy_api("GET")
         return self._static(path)
+
+    def _get_team_settings(self):
+        return self._send(200, json.dumps({
+            "ok": True,
+            "settings": read_team_settings(),
+        }, ensure_ascii=False))
+
+    def _set_team_settings(self):
+        length = int(self.headers.get("Content-Length", "0") or 0)
+        body = self.rfile.read(length) if length else b"{}"
+        try:
+            data = json.loads(body.decode("utf-8"))
+        except Exception:
+            return self._send(400, json.dumps({"ok": False, "error": "bad json"}))
+        if not isinstance(data, dict):
+            return self._send(400, json.dumps({"ok": False, "error": "bad json"}))
+        try:
+            record = write_team_settings(data)
+        except Exception as exc:
+            return self._send(500, json.dumps({"ok": False, "error": "Не удалось сохранить настройки: " + str(exc)[:200]}, ensure_ascii=False))
+        message = ("Режим совместного обучения включён" if record["teamLearning"] == "on"
+                   else "Режим совместного обучения выключен")
+        return self._send(200, json.dumps({
+            "ok": True,
+            "settings": record,
+            "message": message,
+        }, ensure_ascii=False))
 
     def _get_connection(self):
         cfg = load_chat_config()
@@ -381,6 +452,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._set_model()
         if path == "/config/connection":
             return self._set_connection()
+        if path == "/config/team":
+            return self._set_team_settings()
         if path.startswith("/api/"):
             return self._proxy_api("POST")
         return self._send(404, b"Not found", "text/plain; charset=utf-8")
@@ -405,7 +478,7 @@ def main():
     get_service_url()
     server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     server.daemon_threads = True
-    print(f"AI WorkStation server: http://127.0.0.1:{PORT} -> {get_service_url()}", flush=True)
+    print(f"AI WorkStation — Linux Edition server: http://127.0.0.1:{PORT} -> {get_service_url()}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

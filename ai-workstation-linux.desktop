@@ -1,0 +1,16 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=AI WorkStation — Linux Edition
+Name[ru]=AI WorkStation — Linux Edition
+GenericName=AI Workstation
+GenericName[ru]=Рабочая станция ИИ
+Comment=AI WorkStation — Linux Edition: a local workstation for AI agents
+Comment[ru]=AI WorkStation — Linux Edition: локальная станция для работы с ИИ-агентом
+Exec=@APP_DIR@/run.sh
+TryExec=@APP_DIR@/run.sh
+Icon=@APP_DIR@/icon.svg
+Terminal=false
+Categories=Development;Utility;
+StartupWMClass=ai-workstation-linux
+StartupNotify=true

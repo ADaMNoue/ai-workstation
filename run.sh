@@ -1,10 +1,10 @@
 #!/bin/sh
-# Launch the AI WorkStation app in a standalone Chromium window.
+# Launch the AI WorkStation — Linux Edition app in a standalone Chromium window.
 set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"
 PORT="${OPENCODE_CHAT_PORT:-8741}"
 URL="http://127.0.0.1:$PORT"
-OPENCODE_BIN="/home/adam/.opencode/bin/opencode"
+OPENCODE_BIN="${OPENCODE_BIN:-$HOME/.opencode/bin/opencode}"
 MEMORY_SYNC_PID=""
 
 cleanup() {
@@ -41,7 +41,7 @@ done
 # Make instruction changes visible to the running OpenCode service.
 "$OPENCODE_BIN" reload >/dev/null 2>&1 || true
 
-# Synchronize AI Memory with Yandex Disk while the app is open.
+# Synchronize AI Memory with the cloud storage while the app is open.
 if [ -f "$DIR/tools/sync_memory.py" ] && command -v rclone >/dev/null 2>&1; then
   AIWM_MEMORY_PREFIX=MINT AIWM_MEMORY_SOURCE="на Linux Mint" \
     nohup python3 "$DIR/tools/sync_memory.py" --loop >> "$DIR/memory-sync.log" 2>&1 &
@@ -55,4 +55,4 @@ elif command -v x-terminal-emulator >/dev/null 2>&1; then
   x-terminal-emulator -T "OpenCode" -e bash -lc "\"$OPENCODE_BIN\"; exec bash" >/dev/null 2>&1 &
 fi
 
-chromium --app="$URL" --class=eva --window-size=1160,840 "$@"
+chromium --app="$URL" --class=ai-workstation-linux --window-size=1160,840 "$@"

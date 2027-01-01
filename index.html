@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI WorkStation</title>
+  <title>AI WorkStation — Linux Edition</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
 </head>
@@ -13,6 +13,7 @@
       <div class="side-header">
         <div class="side-title">
           <span class="side-brand"><span class="brand-emblem" aria-hidden="true"><span></span><span></span></span>AI WorkStation</span>
+          <span class="side-edition">Linux Edition</span>
         </div>
         <div class="side-actions">
           <button class="side-btn side-close" id="sideToggle" type="button" title="Скрыть панель тем">✕</button>
@@ -49,8 +50,9 @@
         <div class="side-about-row">
           <div class="side-about-text">
             <div class="side-about-name"><span class="brand-emblem" aria-hidden="true"><span></span><span></span></span>AI WorkStation</div>
+            <div class="side-about-edition">Linux Edition</div>
             <div class="side-about-author">Author: Adam Noue</div>
-            <div class="side-about-version">Ver 0.0.1a</div>
+            <div class="side-about-version">Ver 0.1.1a</div>
             <div class="side-about-support"><a href="https://www.donationalerts.com/r/adamnoue" target="_blank" rel="noopener" title="Поддержать проект">Поддержать проект</a></div>
           </div>
           <a class="side-about-qr" href="https://www.donationalerts.com/r/adamnoue" target="_blank" rel="noopener" title="DonationAlerts QR">
@@ -135,6 +137,7 @@
           <span class="bottom-topic" id="bottomTopic">Тема: —</span>
         </div>
         <div class="bottom-actions">
+          <button class="bottom-btn" id="bottomThemes" type="button" title="Темы оформления"><span class="btn-arrow">✦</span> Темы оформления</button>
           <button class="bottom-btn bottom-btn-white" id="sideSettingsBtn" type="button" title="Открыть общие настройки">⚙ Общие настройки</button>
           <button class="bottom-btn" id="bottomTopics" type="button" title="Показать/скрыть панель тем">◧ Темы</button>
           <button class="bottom-btn" id="bottomInspector" type="button" title="Показать/скрыть панель хода работы"><span class="btn-arrow">⚙</span> Ход работы</button>
@@ -246,6 +249,7 @@
     </div>
   </div>
   <div class="toast" id="toast"></div>
+  <script src="/i18n.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>
