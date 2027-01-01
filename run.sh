@@ -5,6 +5,19 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 PORT="${OPENCODE_CHAT_PORT:-8741}"
 URL="http://127.0.0.1:$PORT"
 OPENCODE_BIN="/home/adam/.opencode/bin/opencode"
+MEMORY_SYNC_PID=""
+
+cleanup() {
+  if [ -n "${MEMORY_SYNC_PID:-}" ]; then
+    kill "$MEMORY_SYNC_PID" >/dev/null 2>&1 || true
+  fi
+}
+trap cleanup EXIT INT TERM HUP
+
+# Add shared AI Memory files to OpenCode instructions (idempotent).
+if [ -f "$DIR/tools/enable_memory.py" ]; then
+  python3 "$DIR/tools/enable_memory.py" >/dev/null 2>&1 || true
+fi
 
 # Make sure the OpenCode background service is running.
 "$OPENCODE_BIN" service status >/dev/null 2>&1 || \
@@ -25,6 +38,16 @@ for i in $(seq 1 30); do
   sleep 0.25
 done
 
+# Make instruction changes visible to the running OpenCode service.
+"$OPENCODE_BIN" reload >/dev/null 2>&1 || true
+
+# Synchronize AI Memory with Yandex Disk while the app is open.
+if [ -f "$DIR/tools/sync_memory.py" ] && command -v rclone >/dev/null 2>&1; then
+  AIWM_MEMORY_PREFIX=MINT AIWM_MEMORY_SOURCE="на Linux Mint" \
+    nohup python3 "$DIR/tools/sync_memory.py" --loop >> "$DIR/memory-sync.log" 2>&1 &
+  MEMORY_SYNC_PID=$!
+fi
+
 # Open OpenCode terminal alongside the app.
 if command -v gnome-terminal >/dev/null 2>&1; then
   gnome-terminal --title="OpenCode" -- bash -lc "\"$OPENCODE_BIN\"; exec bash" >/dev/null 2>&1 &
@@ -32,4 +55,4 @@ elif command -v x-terminal-emulator >/dev/null 2>&1; then
   x-terminal-emulator -T "OpenCode" -e bash -lc "\"$OPENCODE_BIN\"; exec bash" >/dev/null 2>&1 &
 fi
 
-exec chromium --app="$URL" --class=eva --window-size=1160,840 "$@"
+chromium --app="$URL" --class=eva --window-size=1160,840 "$@"
